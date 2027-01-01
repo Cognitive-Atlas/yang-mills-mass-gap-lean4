@@ -1,0 +1,6 @@
+import SpectralGap.ProbeAxioms.Foundations.RAGEVacuum
+
+#print axioms SpectralGap.ProbeAxioms.Foundations.physical_field_from_nl_axiom
+#print axioms SpectralGap.ProbeAxioms.Foundations.rage_self_trapping
+#print axioms SpectralGap.ProbeAxioms.Foundations.vacuum_stability_from_rage
+#print axioms SpectralGap.ProbeAxioms.Foundations.nl_field_exists

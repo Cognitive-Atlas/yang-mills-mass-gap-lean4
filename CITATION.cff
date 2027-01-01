@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+title: "SpectralGap: Machine-Verified Conditional Yang-Mills Mass-Gap Architecture in Lean 4 (E2-VI-A)"
+message: "If you use this formalization, please cite the accompanying HAL preprint hal-05793310."
+type: software
+authors:
+  - family-names: "Déchery"
+    given-names: "Fabien"
+    orcid: "https://orcid.org/0009-0004-3609-4683"
+    affiliation: "Cognitive Atlas (Independent Research Lab), France"
+version: "1.0.0"
+date-released: "2027-01-01"
+license: "MIT"
+repository-code: "https://github.com/Cognitive-Atlas/yang-mills-mass-gap-lean4"

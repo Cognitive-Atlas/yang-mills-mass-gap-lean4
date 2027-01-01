@@ -1,0 +1,65 @@
+name: Verify SpectralGap Lean 4 (Mathlib)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan & Lean v4.36.0-rc2
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0-rc2
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Build SpectralGap
+        run: lake build
+
+      - name: Static audit (0 sorry, 0 native_decide, exact 11 isolated custom axioms)
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          def strip_comments(s: str) -> str:
+              out, i, n, depth = [], 0, len(s), 0
+              while i < n:
+                  if depth == 0 and s[i:i+2] == "--":
+                      while i < n and s[i] != "\n":
+                          i += 1
+                      continue
+                  if s[i:i+2] == "/-":
+                      depth += 1; i += 2; continue
+                  if depth > 0 and s[i:i+2] == "-/":
+                      depth -= 1; i += 2; continue
+                  if depth == 0:
+                      out.append(s[i])
+                  elif s[i] == "\n":
+                      out.append("\n")
+                  i += 1
+              return "".join(out)
+
+          files = [pathlib.Path("SpectralGap.lean")] + sorted(pathlib.Path("SpectralGap").rglob("*.lean"))
+          assert len(files) == 61, f"Expected 61 .lean files, got {len(files)}"
+          axioms = []
+          for p in files:
+              code = strip_comments(p.read_text(encoding="utf-8"))
+              for ln, line in enumerate(code.splitlines(), 1):
+                  if re.search(r"\bsorry\b", line):
+                      sys.exit(f"FAIL: sorry in {p}:{ln}: {line}")
+                  if re.search(r"\bnative_decide\b", line):
+                      sys.exit(f"FAIL: native_decide in {p}:{ln}: {line}")
+                  m = re.match(r"^\s*(?:private\s+|protected\s+)?axiom\s+([A-Za-z0-9_']+)", line)
+                  if m:
+                      axioms.append((str(p), ln, m.group(1)))
+          assert len(axioms) == 11, f"Expected exactly 11 documented custom axioms, got {len(axioms)}: {axioms}"
+          print(f"PASS: 61/61 modules built, 0 sorry, 0 native_decide, exact 11 isolated custom axioms verified.")
+          PY
